@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Форма регистрации</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .registration-form {
+            background: white;
+            padding: 40px;
+            border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            width: 100%;
+            max-width: 400px;
+        }
+
+        .form-title {
+            text-align: center;
+            margin-bottom: 30px;
+            color: #333;
+            font-size: 24px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+            position: relative;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 5px;
+            color: #555;
+            font-weight: bold;
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            font-size: 16px;
+            transition: border-color 0.3s ease;
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .form-input.error {
+            border-color: #e74c3c;
+        }
+
+        .form-input.success {
+            border-color: #2ecc71;
+        }
+
+        .error-message {
+            color: #e74c3c;
+            font-size: 12px;
+            margin-top: 5px;
+            display: none;
+        }
+
+        .error-message.show {
+            display: block;
+        }
+
+        .submit-btn {
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: transform 0.2s ease;
+        }
+
+        .submit-btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .submit-btn:disabled {
+            background: #bdc3c7;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .form-footer {
+            text-align: center;
+            margin-top: 20px;
+            color: #666;
+        }
+
+        .password-strength {
+            height: 4px;
+            background: #eee;
+            border-radius: 2px;
+            margin-top: 5px;
+            overflow: hidden;
+        }
+
+        .strength-bar {
+            height: 100%;
+            width: 0%;
+            transition: width 0.3s ease, background 0.3s ease;
+        }
+    </style>
+</head>
+<body>
+    <div class="registration-form">
+        <h2 class="form-title">Регистрация</h2>
+        <form id="registrationForm">
+            <div class="form-group">
+                <label class="form-label" for="name">Имя</label>
+                <input type="text" id="name" class="form-input" placeholder="Введите ваше имя">
+                <div class="error-message" id="nameError">Имя должно содержать минимум 2 буквы</div>
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label" for="email">Email</label>
+                <input type="email" id="email" class="form-input" placeholder="Введите ваш email">
+                <div class="error-message" id="emailError">Введите корректный email адрес</div>
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label" for="password">Пароль</label>
+                <input type="password" id="password" class="form-input" placeholder="Введите пароль">
+                <div class="password-strength">
+                    <div class="strength-bar" id="strengthBar"></div>
+                </div>
+                <div class="error-message" id="passwordError">
+                    Пароль должен содержать минимум 8 символов, одну заглавную букву и одну цифру
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label" for="confirmPassword">Подтверждение пароля</label>
+                <input type="password" id="confirmPassword" class="form-input" placeholder="Подтвердите пароль">
+                <div class="error-message" id="confirmPasswordError">Пароли не совпадают</div>
+            </div>
+            
+            <button type="submit" class="submit-btn" id="submitBtn" disabled>Зарегистрироваться</button>
+        </form>
+        
+        <div class="form-footer">
+            Уже есть аккаунт? <a href="#">Войти</a>
+        </div>
+    </div>
+
+    <script>
+        class RegistrationForm {
+            constructor() {
+                this.form = document.getElementById('registrationForm');
+                this.nameInput = document.getElementById('name');
+                this.emailInput = document.getElementById('email');
+                this.passwordInput = document.getElementById('password');
+                this.confirmPasswordInput = document.getElementById('confirmPassword');
+                this.submitBtn = document.getElementById('submitBtn');
+                this.strengthBar = document.getElementById('strengthBar');
+                
+                this.init();
+            }
+            
+            init() {
+                this.setupEventListeners();
+                this.updateSubmitButton();
+            }
+            
+            setupEventListeners() {
+                this.nameInput.addEventListener('input', () => this.validateName());
+                this.emailInput.addEventListener('input', () => this.validateEmail());
+                this.passwordInput.addEventListener('input', () => {
+                    this.validatePassword();
+                    this.updatePasswordStrength();
+                });
+                this.confirmPasswordInput.addEventListener('input', () => this.validateConfirmPassword());
+                
+                this.form.addEventListener('submit', (e) => this.handleSubmit(e));
+            }
+            
+            validateName() {
+                const name = this.nameInput.value.trim();
+                const nameRegex = /^[a-zA-Zа-яА-ЯёЁ]{2,}$/;
+                const isValid = nameRegex.test(name);
+                
+                this.toggleError(this.nameInput, 'nameError', isValid, 
+                    'Имя должно содержать минимум 2 буквы');
+                
+                return isValid;
+            }
+            
+            validateEmail() {
+                const email = this.emailInput.value.trim();
+                const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+                const isValid = emailRegex.test(email);
+                
+                this.toggleError(this.emailInput, 'emailError', isValid, 
+                    'Введите корректный email адрес');
+                
+                return isValid;
+            }
+            
+            validatePassword() {
+                const password = this.passwordInput.value;
+                const hasMinLength = password.length >= 8;
+                const hasUpperCase = /[A-Z]/.test(password);
+                const hasNumber = /\d/.test(password);
+                const isValid = hasMinLength && hasUpperCase && hasNumber;
+                
+                this.toggleError(this.passwordInput, 'passwordError', isValid,
+                    'Пароль должен содержать минимум 8 символов, одну заглавную букву и одну цифру');
+                
+                return isValid;
+            }
+            
+            updatePasswordStrength() {
+                const password = this.passwordInput.value;
+                let strength = 0;
+                
+                if (password.length >= 8) strength += 25;
+                if (/[A-Z]/.test(password)) strength += 25;
+                if (/\d/.test(password)) strength += 25;
+                if (/[^a-zA-Z0-9]/.test(password)) strength += 25;
+                
+                this.strengthBar.style.width = strength + '%';
+                
+                if (strength < 50) {
+                    this.strengthBar.style.background = '#e74c3c';
+                } else if (strength < 75) {
+                    this.strengthBar.style.background = '#f39c12';
+                } else {
+                    this.strengthBar.style.background = '#2ecc71';
+                }
+            }
+            
+            validateConfirmPassword() {
+                const password = this.passwordInput.value;
+                const confirmPassword = this.confirmPasswordInput.value;
+                const isValid = password === confirmPassword && password.length > 0;
+                
+                this.toggleError(this.confirmPasswordInput, 'confirmPasswordError', isValid,
+                    'Пароли не совпадают');
+                
+                return isValid;
+            }
+            
+            toggleError(input, errorId, isValid, errorMessage) {
+                const errorElement = document.getElementById(errorId);
+                
+                if (!isValid && input.value.length > 0) {
+                    input.classList.add('error');
+                    input.classList.remove('success');
+                    errorElement.textContent = errorMessage;
+                    errorElement.classList.add('show');
+                } else if (isValid && input.value.length > 0) {
+                    input.classList.remove('error');
+                    input.classList.add('success');
+                    errorElement.classList.remove('show');
+                } else {
+                    input.classList.remove('error', 'success');
+                    errorElement.classList.remove('show');
+                }
+                
+                this.updateSubmitButton();
+            }
+            
+            updateSubmitButton() {
+                const isFormValid = this.validateName() && 
+                                  this.validateEmail() && 
+                                  this.validatePassword() && 
+                                  this.validateConfirmPassword();
+                
+                this.submitBtn.disabled = !isFormValid;
+            }
+            
+            handleSubmit(e) {
+                e.preventDefault();
+                
+                if (this.validateName() && this.validateEmail() && 
+                    this.validatePassword() && this.validateConfirmPassword()) {
+                    
+                    alert('Форма успешно отправлена!');
+                    this.form.reset();
+                    this.strengthBar.style.width = '0%';
+                    this.submitBtn.disabled = true;
+                    
+                    // Убираем классы успеха после сброса
+                    const inputs = this.form.querySelectorAll('.form-input');
+                    inputs.forEach(input => input.classList.remove('success'));
+                }
+            }
+        }
+        
+        new RegistrationForm();
+    </script>
+</body>
+</html>
